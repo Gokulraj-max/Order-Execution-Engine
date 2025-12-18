@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Execution Engine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            padding: 20px;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            width: 100%;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+            padding: 10px;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .status-dot.pending { background: #ffc107; }
+        .status-dot.routing { background: #17a2b8; }
+        .status-dot.building { background: #007bff; }
+        .status-dot.submitted { background: #6f42c1; }
+        .status-dot.confirmed { background: #28a745; }
+        .status-dot.failed { background: #dc3545; }
+        
+        .order-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .order-item {
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+        
+        .order-item:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .order-id {
+            font-family: monospace;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .order-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: white;
+        }
+        
+        .log-item {
+            padding: 8px;
+            border-left: 3px solid #667eea;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        
+        .log-timestamp {
+            color: #666;
+            font-size: 0.8rem;
+            margin-bottom: 2px;
+        }
+        
+        .log-message {
+            color: #333;
+        }
+        
+        .queue-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-box {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 10px;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .connection-status {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .connection-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .connection-dot.connected { background: #28a745; }
+        .connection-dot.disconnected { background: #dc3545; }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            color: #666;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .tab:hover {
+            color: #333;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            border-bottom: 2px solid #667eea;
+            margin-bottom: -2px;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .alert.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+        
+        .alert.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 Order Execution Engine</h1>
+            <p>Real-time market order execution with DEX routing</p>
+        </header>
+        
+        <div class="main-content">
+            <!-- Left Column: Order Form & Status -->
+            <div>
+                <div class="card">
+                    <h2>📤 Submit Order</h2>
+                    <div id="alert" class="alert"></div>
+                    
+                    <form id="orderForm">
+                        <div class="form-group">
+                            <label for="tokenIn">From Token</label>
+                            <select id="tokenIn" class="form-control" required>
+                                <option value="SOL">SOL</option>
+                                <option value="BTC">BTC</option>
+                                <option value="ETH">ETH</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="tokenOut">To Token</label>
+                            <select id="tokenOut" class="form-control" required>
+                                <option value="USDC">USDC</option>
+                                <option value="SOL">SOL</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="amountIn">Amount</label>
+                            <input type="number" id="amountIn" class="form-control" 
+                                   min="0.01" step="0.01" value="1.0" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="slippage">Slippage (%)</label>
+                            <input type="number" id="slippage" class="form-control" 
+                                   min="0.1" max="10" step="0.1" value="0.5" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="userId">User ID</label>
+                            <input type="text" id="userId" class="form-control" 
+                                   value="user_123" required>
+                        </div>
+                        
+                        <button type="submit" class="btn" id="submitBtn">
+                            🚀 Execute Market Order
+                        </button>
+                    </form>
+                </div>
+                
+<div class="card">
+  
+
+    <div class="connection-status">
+        <div class="connection-dot disconnected" id="connectionDot"></div>
+        <span id="connectionStatus">Disconnected</span>
+    </div>
+    
+    <button class="btn btn-secondary" onclick="loadQueueStats()">
+        Refresh Stats
+    </button>
+    <button class="btn btn-secondary" onclick="testBulkOrders()">
+        Test Bulk Orders (5)
+    </button>
+</div>
+            </div>
+            
+            <!-- Right Column: Order Tracking & Logs -->
+            <div>
+                <div class="card">
+                    <div class="tabs">
+                        <div class="tab active" onclick="switchTab('orders')">📋 Active Orders</div>
+                        <div class="tab" onclick="switchTab('logs')">📝 Execution Logs</div>
+                    </div>
+                    
+                    <div class="tab-content active" id="ordersTab">
+                        <div class="order-list" id="orderList">
+                            <!-- Orders will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <div class="tab-content" id="logsTab">
+                        <div id="executionLogs">
+                            <!-- Logs will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>🔄 Order Status Flow</h2>
+                    <div class="status-indicator">
+                        <div class="status-dot pending"></div>
+                        <span>Pending - Order received and queued</span>
+                    </div>
+                    <div class="status-indicator">
+                        <div class="status-dot routing"></div>
+                        <span>Routing - Comparing DEX prices (Raydium vs Meteora)</span>
+                    </div>
+                    <div class="status-indicator">
+                        <div class="status-dot building"></div>
+                        <span>Building - Creating transaction</span>
+                    </div>
+                    <div class="status-indicator">
+                        <div class="status-dot submitted"></div>
+                        <span>Submitted - Transaction sent to network</span>
+                    </div>
+                    <div class="status-indicator">
+                        <div class="status-dot confirmed"></div>
+                        <span>Confirmed - Transaction successful (includes txHash)</span>
+                    </div>
+                    <div class="status-indicator">
+                        <div class="status-dot failed"></div>
+                        <span>Failed - If any step fails (includes error)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
