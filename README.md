@@ -53,12 +53,6 @@ order-execution-engine/
 
 ---
 
-## 📹 Demo Video
-
-[![Watch the demo](https://img.shields.io/badge/YouTube-Demo-red)](https://youtu.be/demo-link-here)
-
----
-
 ## ✨ Features
 
 * **Market Order Execution** – Immediate execution at best available price
@@ -96,7 +90,7 @@ HTTP POST → Validate → Queue → DEX Routing → Execute → WebSocket Updat
 1. **Clone the repository**
 
 ```bash
-git clone https://github.com/yourusername/order-execution-engine.git
+git clone https://github.com/Gokulraj-max/order-execution-engine.git
 cd order-execution-engine
 ```
 
